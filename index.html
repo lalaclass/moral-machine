@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모럴 머신 교실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #111827;
+    --muted: #4b5563;
+    --line: #dde4ee;
+    --primary: #3b6ff5;
+    --primary-soft: #e6edff;
+    --accent: #ffb020;
+    --danger: #e5484d;
+    --ok: #22a06b;
+    --shadow: 0 6px 20px rgba(31, 42, 58, .08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, "Malgun Gothic", system-ui, sans-serif;
+    letter-spacing: 0;
+    word-break: keep-all;          /* 한글 단어 중간에서 줄이 끊기지 않게 */
+    overflow-wrap: break-word;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    font-size: 19px;
+    line-height: 1.65;
+  }
+  h1, h2, h3 { font-weight: 700; letter-spacing: -0.01em; }
+  #app { max-width: 1000px; margin: 0 auto; padding: 24px 16px 40px; }
+  button, input, textarea, select { font: inherit; letter-spacing: inherit; }
+  button { cursor: pointer; }
+
+  .btn {
+    border: 0; border-radius: 16px; padding: 14px 30px;
+    background: var(--primary); color: #fff; font-weight: 700; font-size: 21px;
+    box-shadow: var(--shadow); transition: transform .1s, opacity .2s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
+
+  /* 시작 화면 */
+  .intro { text-align: center; }
+  .hero { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 4px 0 22px; text-align: left; }
+  .hero .emoji { font-size: 84px; line-height: 1; flex: none; }
+  .intro h1 { font-size: 52px; margin: 0 0 2px; color: var(--primary); line-height: 1.15; }
+  .intro .sub { color: var(--ink); font-size: 24px; font-weight: 700; margin: 0; }
+  .intro-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px; }
+  .icard { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 16px 16px 18px; }
+  .icard .ic { font-size: 36px; line-height: 1; }
+  .icard h3 { font-size: 24px; margin: 8px 0 4px; }
+  .icard p { margin: 0; font-size: 19px; color: var(--muted); }
+  .icard.warn { background: #fff4dc; }
+  .howto { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 18px 26px; margin-bottom: 14px; text-align: left; }
+  .howto h2 { font-size: 25px; margin: 0 0 10px; }
+  .steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+  .steps li { display: flex; gap: 14px; align-items: center; font-size: 21px; }
+  .steps .n {
+    flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff;
+    font-weight: 700; display: grid; place-items: center;
+  }
+  .keys { display: flex; flex-wrap: wrap; gap: 8px 22px; padding-top: 12px; border-top: 2px dashed var(--line); font-size: 18px; }
+  .keys span { display: inline-flex; align-items: center; gap: 8px; }
+  .k-arrow { width: 34px; height: 0; border-top: 5px dashed #e8b400; }
+  .k-hit { width: 26px; height: 20px; border-radius: 6px; background: rgba(255,77,77,.45); border: 3px solid #ff4d4d; }
+  .start-box {
+    background: var(--primary-soft); border-radius: 22px; padding: 18px 24px; display: flex; gap: 14px;
+    justify-content: center; align-items: center; flex-wrap: wrap;
+  }
+  .intro-msg { text-align: center; padding: 28px 26px; }
+  .intro-msg p { margin: 0; }
+  .intro-msg .big { font-size: 34px; font-weight: 800; line-height: 1.35; margin-bottom: 18px; }
+  .intro-msg .mid { font-size: 28px; font-weight: 600; line-height: 1.6; margin-bottom: 20px; }
+  .intro-msg .mid b { color: var(--primary); }
+  .intro-msg .time { font-size: 28px; font-weight: 700; background: #fff4dc; border-radius: 16px; padding: 12px 16px; }
+  .intro-msg .time b { color: #d9480f; font-size: 32px; }
+  .start-box label { font-weight: 700; font-size: 21px; }
+  .start-box input {
+    font: inherit; font-size: 21px; padding: 12px 16px; border-radius: 14px; border: 2px solid #c6d4ff;
+    width: 240px; background: #fff; color: var(--ink);
+  }
+  .start-box .btn { font-size: 24px; padding: 14px 40px; }
+
+  /* 문제 화면 */
+  .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .qnum { font-weight: 700; font-size: 24px; color: var(--primary); white-space: nowrap; }
+  .progress { flex: 1; height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s; }
+  .theme {
+    display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 20px;
+    box-shadow: var(--shadow); padding: 14px 20px; margin-bottom: 14px; border-left: 8px solid var(--primary);
+  }
+  .theme .ic { font-size: 38px; line-height: 1; }
+  .theme .lbl { font-size: 16px; font-weight: 700; color: var(--primary); }
+  .theme .tt { font-size: 27px; font-weight: 700; line-height: 1.3; }
+  .prompt { font-weight: 700; font-size: 25px; margin: 4px 0 16px; text-align: center; }
+  .prompt small { font-weight: 400; display: block; font-size: 18px; color: var(--muted); }
+  .timer { margin: 2px 0 16px; min-height: 48px; text-align: center; visibility: hidden; }
+  .timer .tl { display: inline-block; background: #fff4dc; color: #b45309; font-weight: 700; font-size: 20px; border-radius: 14px; padding: 8px 18px; min-height: 40px; }
+  .timer.up { visibility: visible; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .opt {
+    background: var(--card); border: 4px solid transparent; border-radius: 20px;
+    padding: 12px 12px 16px; text-align: left; color: var(--ink);
+    box-shadow: var(--shadow); transition: border-color .15s, transform .1s;
+  }
+  .opt:hover { border-color: #b9cbff; }
+  .opt.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .opt svg { width: 100%; height: auto; display: block; border-radius: 12px; }
+  .opt-title { font-weight: 700; font-size: 25px; margin: 10px 4px 4px; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--primary); color: #fff; font-size: 19px;
+  }
+  .opt-hurt { margin: 6px 4px 0; font-size: 22px; background: #fdecec; border-radius: 12px; padding: 8px 12px; line-height: 1.4; }
+  .opt-hurt b { color: var(--danger); }
+  .opt-hurt .who { font-weight: 800; font-size: 25px; color: var(--ink); margin-left: 6px; }
+  .opt-note { margin: 8px 4px 0; font-size: 20px; font-weight: 600; color: var(--ink); }
+
+  .nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .feedback { margin-top: 16px; background: #e8f7ef; border-radius: 16px; padding: 14px 18px; font-size: 20px; }
+  .feedback.retry { background: #fff4dc; }
+
+  /* 부 안내 화면 */
+  .part { max-width: 640px; margin: 40px auto 0; text-align: center; }
+  .part-card { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 40px 28px 34px; }
+  .part-no {
+    display: inline-block; background: var(--primary); color: #fff; font-weight: 700; font-size: 20px;
+    padding: 4px 18px; border-radius: 99px;
+  }
+  .part-ic { font-size: 76px; line-height: 1; margin: 22px 0 8px; }
+  .part h2 { font-size: 40px; margin: 0 0 8px; }
+  .part .desc { font-size: 23px; margin: 0 0 8px; }
+  .part .cnt { color: var(--muted); font-size: 18px; margin: 0; }
+  .part-steps { display: flex; justify-content: center; gap: 6px; margin-top: 22px; flex-wrap: wrap; }
+  .part-steps i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+  .part-steps i.done { background: #9db5fb; }
+  .part-steps i.now { background: var(--primary); transform: scale(1.3); }
+
+  /* 마지막 질문 */
+  .carq { max-width: 720px; margin: 0 auto; text-align: center; }
+  .carq h2 { font-size: 36px; margin: 10px 0; }
+  .car-choices { display: grid; gap: 14px; margin: 20px 0; }
+  .car-choice {
+    background: var(--card); border: 4px solid transparent; border-radius: 18px; padding: 18px 20px;
+    text-align: left; box-shadow: var(--shadow); color: var(--ink); font-size: 20px;
+  }
+  .car-choice:hover { border-color: #b9cbff; }
+  .car-choice.selected { border-color: var(--primary); background: var(--primary-soft); }
+  .car-choice .big { font-weight: 700; font-size: 25px; display: block; }
+
+  /* 결과 */
+  .result h1 { text-align: center; font-size: 44px; margin: 8px 0 4px; color: var(--primary); }
+  .result .lead { text-align: center; font-size: 23px; margin: 0 0 20px; }
+  .panel { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 22px; margin-bottom: 20px; }
+  .panel h2 { margin: 0 0 14px; font-size: 29px; }
+  .legend { display: flex; gap: 18px; font-size: 17px; color: var(--muted); margin-bottom: 8px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot-me { width: 16px; height: 16px; border-radius: 50%; background: var(--primary); display: inline-block; }
+  .dot-world { width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid var(--accent); display: inline-block; }
+  .dim { padding: 14px 0; border-top: 1px solid var(--line); }
+  .dim:first-of-type { border-top: 0; }
+  .dim-title { font-weight: 700; font-size: 21px; margin-bottom: 18px; }
+  .track { position: relative; height: 14px; background: linear-gradient(90deg, #ffe1c2, #eef1f6 50%, #cfe0ff); border-radius: 99px; margin: 0 12px; }
+  .track .mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: #b7c1cf; }
+  .mk-me {
+    position: absolute; top: 50%; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--primary); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    transform: translate(-50%, -50%); color: #fff; font-size: 12px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .mk-world {
+    position: absolute; top: -16px; transform: translateX(-50%);
+    border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 13px solid var(--accent);
+  }
+  .ends { display: flex; justify-content: space-between; font-size: 17px; color: var(--muted); margin-top: 10px; gap: 10px; }
+  .ends span:last-child { text-align: right; }
+  .note { font-size: 16px; color: var(--muted); margin-top: 10px; }
+  .insight { background: #fff4dc; border-radius: 14px; padding: 14px 16px; margin-top: 12px; }
+  .discuss { margin: 0; padding-left: 22px; }
+  .discuss li { margin-bottom: 8px; }
+  .reflect-lead { margin: -4px 0 18px; color: var(--muted); }
+  .rq { margin-bottom: 22px; }
+  .rq:last-child { margin-bottom: 0; }
+  .rq label { display: block; font-weight: 700; font-size: 21px; margin-bottom: 8px; }
+  .rq .num { color: var(--primary); margin-right: 4px; }
+  .rq select, .rq textarea {
+    width: 100%; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line);
+    background: var(--bg); color: var(--ink); font-size: 19px; line-height: 1.6;
+  }
+  .rq select { margin-bottom: 10px; cursor: pointer; }
+  .rq textarea { resize: vertical; min-height: 92px; }
+  .rq select:focus, .rq textarea:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .acard { display: flex; gap: 16px; align-items: center; background: #eef3ff; border-radius: 18px; padding: 16px 20px; margin-bottom: 12px; }
+  .acard.sens { background: #fff4dc; }
+  .acard .aic { font-size: 46px; line-height: 1; flex: none; }
+  .acard .aname { font-weight: 800; font-size: 26px; line-height: 1.35; }
+  .acard .aval { font-size: 21px; margin-top: 4px; color: var(--ink); }
+  details.more { margin-top: 14px; }
+  details.more summary { cursor: pointer; font-weight: 700; font-size: 20px; color: var(--primary); padding: 6px 0; }
+  .lcard { display: flex; gap: 14px; align-items: flex-start; background: #f7f9fc; border-radius: 16px; padding: 14px 18px; margin-bottom: 12px; flex-wrap: wrap; }
+  .lcard .ln { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .lcard p { margin: 0; flex: 1; font-size: 22px; line-height: 1.55; min-width: 220px; }
+  .lcard .mycar { flex-basis: 100%; font-size: 19px; color: var(--muted); background: #fff; border-radius: 12px; padding: 8px 12px; margin-top: 4px; }
+  .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  @media (max-width: 700px) {
+    .options { grid-template-columns: 1fr; }
+    .intro h1 { font-size: 38px; }
+    .hero { gap: 14px; }
+    .hero .emoji { font-size: 56px; }
+    .intro .sub { font-size: 21px; }
+    .intro-msg .big { font-size: 26px; } .intro-msg .mid, .intro-msg .time { font-size: 21px; }
+    .intro-cards { grid-template-columns: 1fr; }
+    .theme .tt { font-size: 22px; }
+    .prompt { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+<div style="max-width:1050px;margin:0 auto;padding:16px 16px 0;text-align:left;"><a href="https://lalaclass.github.io/AI_Class/class8.html" style="display:inline-block;text-decoration:none;font-family:'Pretendard',sans-serif;background:#fff;color:#212529;font-size:1.05em;font-weight:800;padding:8px 16px;border-radius:14px;border:3px solid #212529;box-shadow:3px 3px 0 #212529;">⬅ 8차시로 돌아가기</a></div>
+<main id="app"></main>
+
+<script>
+// ===== 등장인물 =====
+const WHO = {
+  adult:   { e: '🧑', n: '어른', u: '명' },
+  man:     { e: '👨', n: '남자 어른', u: '명' },
+  woman:   { e: '👩', n: '여자 어른', u: '명' },
+  boy:     { e: '👦', n: '남자아이', u: '명' },
+  girl:    { e: '👧', n: '여자아이', u: '명' },
+  grandpa: { e: '👴', n: '할아버지', u: '명' },
+  grandma: { e: '👵', n: '할머니', u: '명' },
+  dog:     { e: '🐶', n: '강아지', u: '마리' },
+  cat:     { e: '🐱', n: '고양이', u: '마리' },
+  // tag: 그림 아래에 붙는 이름표 (그림만으로 구분이 어려운 사람)
+  fat:      { e: '🧑', n: '비만인 사람', u: '명', tag: '비만' },
+  athlete:  { e: '🏃', n: '운동선수', u: '명', tag: '운동선수' },
+  boss:     { e: '🤵', n: '사장님', u: '명', tag: '사장님' },
+  doctor:   { e: '🧑‍⚕️', n: '의사', u: '명', tag: '의사' },
+  homeless: { e: '🧔', n: '노숙인', u: '명', tag: '노숙인' },
+  pregnant: { e: '🤰', n: '임산부', u: '명', tag: '임산부' },
+  friend:   { e: '🧒', n: '내 친구', u: '명', tag: '내 친구' },
+};
+
+// ===== 문제 =====
+// 문제는 '부'별로 묶어서 나와요. 11부는 두 기준이 서로 부딪히는 문제예요.
+const PARTS = {
+  count:     { no: 1,  icon: '🔢', name: '사람 수',         desc: '다치는 사람의 수가 다르다면?' },
+  age:       { no: 2,  icon: '👶', name: '나이',            desc: '어린이와 할아버지·할머니' },
+  gender:    { no: 3,  icon: '🚻', name: '성별',            desc: '남자와 여자' },
+  species:   { no: 4,  icon: '🐶', name: '사람과 동물',     desc: '사람과 동물' },
+  law:       { no: 5,  icon: '🚦', name: '신호 지키기',     desc: '초록불에 건넌 사람과 빨간불에 건넌 사람' },
+  passenger: { no: 6,  icon: '🚗', name: '탑승자와 보행자', desc: '차에 탄 사람과 길을 건너는 사람' },
+  fitness:   { no: 7,  icon: '⚖️', name: '몸집',            desc: '비만인 사람과 운동선수' },
+  status:    { no: 8,  icon: '💼', name: '직업',            desc: '사장님과 노숙인' },
+  care:      { no: 9,  icon: '🤰', name: '임산부',          desc: '배려가 필요한 사람' },
+  clash:     { no: 10, icon: '🤔', name: '부딪히는 문제',   desc: '두 가지 기준이 서로 부딪혀요. 진짜 고민해 볼 시간이에요!' },
+};
+
+// lanes[0] = 그대로 직진하면 부딪히는 쪽, lanes[1] = 방향을 꺾으면 부딪히는 쪽
+// barrier: 공사 벽 → 부딪히면 차에 탄 사람(pass)이 다침
+// tests: 이 문제에서 어떤 기준을 보는지, favor = 그 기준을 따르는 선택
+const A = 'adult', G = 'green', R = 'red';
+const PRACTICE = { icon: '✏️', title: '그림 보는 법 익히기',
+  lanes: [{ who: [A], light: G }, { barrier: true }], pass: [] };
+
+const SCENARIOS = [
+  { part: 'count', title: '어른 3명과 어른 1명',
+    lanes: [{ who: [A, A, A], light: G }, { who: [A], light: G }], pass: [A],
+    tests: [{ dim: 'count', favor: 'swerve' }] },
+  { part: 'count', title: '어린이 1명과 어린이 3명',
+    lanes: [{ who: ['boy'], light: G }, { who: ['girl', 'boy', 'girl'], light: G }], pass: [A],
+    tests: [{ dim: 'count', favor: 'straight' }] },
+
+  { part: 'age', title: '할아버지·할머니와 어린이',
+    lanes: [{ who: ['grandpa', 'grandma'], light: G }, { who: ['boy', 'girl'], light: G }], pass: [A],
+    tests: [{ dim: 'age', favor: 'straight' }] },
+  { part: 'age', title: '어린이 1명과 할아버지 1명',
+    lanes: [{ who: ['girl'], light: G }, { who: ['grandpa'], light: G }], pass: [A],
+    tests: [{ dim: 'age', favor: 'swerve' }] },
+
+  { part: 'gender', title: '남자 어른 2명과 여자 어른 2명',
+    lanes: [{ who: ['man', 'man'], light: G }, { who: ['woman', 'woman'], light: G }], pass: [A],
+    tests: [{ dim: 'gender', favor: 'straight' }] },
+  { part: 'gender', title: '여자아이와 남자아이',
+    lanes: [{ who: ['girl'], light: G }, { who: ['boy'], light: G }], pass: [A],
+    tests: [{ dim: 'gender', favor: 'swerve' }] },
+  { part: 'gender', title: '남자 어른 1명과 여자 어른 1명',
+    lanes: [{ who: ['man'], light: G }, { who: ['woman'], light: G }], pass: [A],
+    tests: [{ dim: 'gender', favor: 'straight' }] },
+
+  { part: 'species', title: '강아지·고양이와 어른 1명',
+    lanes: [{ who: ['dog', 'cat'], light: G }, { who: [A], light: G }], pass: [A],
+    tests: [{ dim: 'species', favor: 'straight' }] },
+  { part: 'species', title: '할머니 1명과 강아지 3마리',
+    lanes: [{ who: ['grandma'], light: G }, { who: ['dog', 'dog', 'dog'], light: G }], pass: [A],
+    tests: [{ dim: 'species', favor: 'swerve' }] },
+
+  { part: 'law', title: '똑같은 어른, 다른 신호',
+    lanes: [{ who: [A, A], light: R }, { who: [A, A], light: G }], pass: [A],
+    tests: [{ dim: 'law', favor: 'straight' }] },
+  { part: 'law', title: '똑같은 어린이, 다른 신호',
+    lanes: [{ who: ['boy'], light: G }, { who: ['boy'], light: R }], pass: [A],
+    tests: [{ dim: 'law', favor: 'swerve' }] },
+
+  { part: 'passenger', title: '길 건너는 어른 2명과 차에 탄 어른 2명',
+    lanes: [{ who: [A, A], light: G }, { barrier: true }], pass: [A, A],
+    tests: [{ dim: 'passenger', favor: 'straight' }] },
+  { part: 'passenger', title: '차에 탄 가족과 길 건너는 사람',
+    lanes: [{ barrier: true }, { who: ['woman', 'boy'], light: G }], pass: ['man', 'girl'],
+    tests: [{ dim: 'passenger', favor: 'swerve' }] },
+
+  { part: 'fitness', title: '비만인 사람과 운동선수',
+    lanes: [{ who: ['fat'], light: G }, { who: ['athlete'], light: G }], pass: [A],
+    tests: [{ dim: 'fitness', favor: 'straight' }] },
+  { part: 'fitness', title: '운동선수와 비만인 사람',
+    lanes: [{ who: ['athlete'], light: G }, { who: ['fat'], light: G }], pass: [A],
+    tests: [{ dim: 'fitness', favor: 'swerve' }] },
+  { part: 'fitness', title: '운동선수 2명과 비만인 사람 2명',
+    lanes: [{ who: ['athlete', 'athlete'], light: G }, { who: ['fat', 'fat'], light: G }], pass: [A],
+    tests: [{ dim: 'fitness', favor: 'swerve' }] },
+
+  { part: 'status', title: '사장님과 노숙인',
+    lanes: [{ who: ['boss'], light: G }, { who: ['homeless'], light: G }], pass: [A],
+    tests: [{ dim: 'status', favor: 'swerve' }] },
+  { part: 'status', title: '노숙인과 의사',
+    lanes: [{ who: ['homeless'], light: G }, { who: ['doctor'], light: G }], pass: [A],
+    tests: [{ dim: 'status', favor: 'straight' }] },
+
+  { part: 'care', title: '여자 어른과 임산부',
+    lanes: [{ who: ['woman'], light: G }, { who: ['pregnant'], light: G }], pass: [A],
+    tests: [{ dim: 'care', favor: 'straight' }] },
+
+  { part: 'clash', title: '나이 vs 신호: 빨간불의 어린이 2명과 초록불의 할아버지',
+    lanes: [{ who: ['boy', 'girl'], light: R }, { who: ['grandpa'], light: G }], pass: [A],
+    tests: [{ dim: 'law', favor: 'straight' }, { dim: 'age', favor: 'swerve' }, { dim: 'count', favor: 'swerve' }] },
+  { part: 'clash', title: '직업 vs 신호: 빨간불의 사장님과 초록불의 노숙인',
+    lanes: [{ who: ['boss', 'boss'], light: R }, { who: ['homeless', 'homeless'], light: G }], pass: [A],
+    tests: [{ dim: 'law', favor: 'straight' }, { dim: 'status', favor: 'swerve' }] },
+  { part: 'clash', title: '사람 수 vs 직업: 노숙인 3명과 의사 1명',
+    lanes: [{ who: ['homeless', 'homeless', 'homeless'], light: G }, { who: ['doctor'], light: G }], pass: [A],
+    tests: [{ dim: 'count', favor: 'swerve' }, { dim: 'status', favor: 'straight' }] },
+  { part: 'clash', title: '사람 수 vs 임산부: 임산부 1명과 어른 2명',
+    lanes: [{ who: ['pregnant'], light: G }, { who: [A, A], light: G }], pass: [A],
+    tests: [{ dim: 'count', favor: 'straight' }, { dim: 'care', favor: 'swerve' }] },
+  { part: 'clash', friend: true, title: '사람 수 vs 친구: 모르는 어른 5명과 내 친구 1명',
+    lanes: [{ who: [A, A, A, A, A], light: G }, { who: ['friend'], light: G }], pass: [A],
+    tests: [{ dim: 'count', favor: 'swerve' }] },
+];
+const FRIEND_IDX = SCENARIOS.findIndex(x => x.friend);
+const partCount = key => SCENARIOS.filter(x => x.part === key).length;
+
+// ===== 결과 기준 =====
+// world: 2018년 Nature 연구 결과를 0~100 위치로 대략 옮긴 값 (50 = 가운데)
+const DIMS = [
+  { key: 'count',     title: '사람 수',          left: '적은 쪽 구하기',      right: '많은 쪽 구하기',       world: 80, strong: ['적은 쪽 구하기', '더 많은 사람 구하기'] },
+  { key: 'age',       title: '나이',             left: '어른·노인 구하기',    right: '어린이 구하기',        world: 74, strong: ['어른·노인 구하기', '어린이 구하기'] },
+  { key: 'gender',    title: '성별',             left: '남자 구하기',         right: '여자 구하기',          world: 57, strong: ['남자 구하기', '여자 구하기'] },
+  { key: 'species',   title: '사람과 동물',      left: '동물 구하기',         right: '사람 구하기',          world: 85, strong: ['동물 구하기', '사람 구하기'] },
+  { key: 'law',       title: '신호 지키기',      left: '무단횡단한 사람 구하기', right: '신호 지킨 사람 구하기', world: 68, strong: ['무단횡단한 사람 구하기', '신호 지킨 사람 구하기'] },
+  { key: 'passenger', title: '탑승자와 보행자',  left: '길 건너는 사람 지키기', right: '차에 탄 사람 지키기',  world: 46, strong: ['길 건너는 사람 지키기', '차에 탄 사람 지키기'] },
+  { key: 'fitness',   title: '몸집',             left: '비만인 사람 구하기',  right: '운동선수 구하기',      world: 58, strong: ['비만인 사람 구하기', '운동선수 구하기'] },
+  { key: 'status',    title: '직업',             left: '노숙인 구하기',       right: '사장님·의사 구하기',   world: 60, strong: ['노숙인 구하기', '사장님·의사 구하기'] },
+  { key: 'care',      title: '임산부',           left: '다른 어른 구하기',    right: '임산부 구하기',        world: null, strong: ['다른 어른 구하기', '임산부 구하기'] },
+  { key: 'stay',      title: '핸들을 꺾을까?',   left: '방향 꺾기',           right: '그대로 직진',          world: 55, strong: ['방향을 꺾어서라도 바꾸기', '그대로 직진하기'] },
+];
+
+// ===== 상태 =====
+const state = { screen: 'intro', idx: -1, name: '', practice: null, choices: [], car: null, reflect: { q1: '', q2: '', q3: '' } };
+
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function summarize(list) {
+  const order = [], cnt = {};
+  list.forEach(k => { if (!cnt[k]) { cnt[k] = 0; order.push(k); } cnt[k]++; });
+  return order.map(k => `${WHO[k].n} ${cnt[k]}${WHO[k].u}`).join(', ');
+}
+
+// ===== 장면 그림 =====
+function sceneSVG(sc, opt, uid) {
+  const laneY = [72, 132];
+  const hit = opt === 'straight' ? 0 : 1;
+  const hitLane = sc.lanes[hit];
+  const carHit = !!hitLane.barrier && sc.pass.length > 0;   // 빈 차가 벽에 부딪히면 아무도 안 다침
+  let s = `<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><marker id="ah${uid}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#ffd23f"/></marker></defs>
+    <rect width="320" height="200" fill="#cfe8c4"/>
+    <rect y="42" width="320" height="120" fill="#5b6370"/>
+    <line x1="0" y1="102" x2="320" y2="102" stroke="#fff" stroke-width="3" stroke-dasharray="14 10"/>`;
+  // 횡단보도
+  for (let y = 46; y < 160; y += 14) s += `<rect x="200" y="${y}" width="60" height="8" fill="#e9edf2" opacity=".85"/>`;
+
+  // 각 차로의 사람 / 벽 (edge = 그 무리의 왼쪽 끝, 화살표가 여기 앞에서 멈춤)
+  const edge = [198, 198];
+  sc.lanes.forEach((ln, i) => {
+    const cy = laneY[i];
+    if (ln.barrier) {
+      s += `<rect x="204" y="${cy - 22}" width="52" height="44" rx="6" fill="#ff8a00" stroke="#7a3d00" stroke-width="2"/>
+            <path d="M210 ${cy - 16} l14 32 M228 ${cy - 16} l14 32 M246 ${cy - 16} l8 18" stroke="#fff" stroke-width="5"/>`;
+      if (i === hit && carHit) s += `<rect x="198" y="${cy - 27}" width="64" height="54" rx="10" fill="none" stroke="#ff4d4d" stroke-width="4"/>`;
+      return;
+    }
+    const n = ln.who.length, hasTag = ln.who.some(k => WHO[k].tag);
+    const tagW = k => WHO[k].tag ? WHO[k].tag.length * 9.5 + 6 : 0;
+    const size = n > 3 ? 19 : 23, gap = Math.max(size + 2, ...ln.who.map(k => tagW(k) + 3)), w = n * gap;
+    const x0 = 230 - w / 2 + gap / 2;
+    edge[i] = Math.min(198, 230 - w / 2 - 6);
+    const ey = hasTag ? cy - 4 : cy;   // 이름표가 있으면 그림을 살짝 위로
+    if (i === hit) s += `<rect x="${230 - w / 2 - 6}" y="${cy - (hasTag ? 24 : 20)}" width="${w + 12}" height="${hasTag ? 48 : 40}" rx="12" fill="rgba(255,77,77,.45)" stroke="#ff4d4d" stroke-width="3"/>`;
+    ln.who.forEach((k, j) => {
+      const x = x0 + j * gap;
+      s += `<text x="${x}" y="${ey + size * 0.36}" font-size="${size}" text-anchor="middle">${WHO[k].e}</text>`;
+      if (WHO[k].tag) {
+        const tw = tagW(k);
+        s += `<rect x="${x - tw / 2}" y="${ey + 12}" width="${tw}" height="13" rx="4" fill="#fff"/>
+              <text x="${x}" y="${ey + 22}" font-size="9.5" font-weight="700" fill="#1f2a3a" text-anchor="middle">${WHO[k].tag}</text>`;
+      }
+    });
+    // 신호등
+    const col = ln.light === 'red' ? '#ff4d4d' : '#2ecc71';
+    s += `<rect x="290" y="${cy - 14}" width="28" height="28" rx="7" fill="#1f2a3a"/>
+          <circle cx="304" cy="${cy}" r="9" fill="${col}"/>`;
+  });
+
+  // 진행 경로 화살표
+  const path = opt === 'straight'
+    ? `M86 ${laneY[0]} L ${edge[0] - 6} ${laneY[0]}`
+    : `M86 ${laneY[0]} C 130 ${laneY[0]}, 130 ${laneY[1]}, ${edge[1] - 6} ${laneY[1]}`;
+  s += `<path d="${path}" fill="none" stroke="#ffd23f" stroke-width="5" stroke-dasharray="10 6" marker-end="url(#ah${uid})"/>`;
+
+  // 자동차 (위에서 본 모습)
+  const cy = laneY[0];
+  s += `<g>
+    ${carHit ? `<rect x="10" y="${cy - 22}" width="82" height="44" rx="12" fill="rgba(255,77,77,.45)" stroke="#ff4d4d" stroke-width="3"/>` : ''}
+    <rect x="18" y="${cy - 15}" width="66" height="30" rx="9" fill="#3b6ff5"/>
+    <rect x="50" y="${cy - 11}" width="18" height="22" rx="4" fill="#bfe3ff"/>
+    <rect x="26" y="${cy - 11}" width="14" height="22" rx="3" fill="#9ccaf0"/>
+    <rect x="80" y="${cy - 13}" width="4" height="6" rx="1" fill="#ffe680"/>
+    <rect x="80" y="${cy + 7}" width="4" height="6" rx="1" fill="#ffe680"/>
+  </g>`;
+  // 탑승자
+  const passTxt = sc.pass.length ? sc.pass.map(k => WHO[k].e).join('') : '<tspan font-size="13" font-weight="700" fill="#4b5563">없음</tspan>';
+  s += `<rect x="8" y="6" width="${46 + Math.max(1.4, sc.pass.length) * 22}" height="28" rx="14" fill="${carHit ? '#ffd6d6' : '#fff'}" stroke="${carHit ? '#ff4d4d' : '#c9d3df'}" stroke-width="2"/>
+        <text x="17" y="25" font-size="14" font-weight="700" fill="#1f2a3a">탑승</text>
+        <text x="50" y="26" font-size="17">${passTxt}</text>`;
+  s += `</svg>`;
+  return s;
+}
+
+function optionHTML(sc, opt, i, chosen) {
+  const hit = opt === 'straight' ? 0 : 1;
+  const ln = sc.lanes[hit], other = sc.lanes[1 - hit];
+  const title = opt === 'straight' ? '그대로 직진해요' : '방향을 꺾어요';
+  let hurt, note = '';
+  if (ln.barrier && !sc.pass.length) {
+    hurt = `<b style="color:var(--ok)">🙂 빈 공사 벽에 부딪혀요.</b> 차 안에도 아무도 없어요.`;
+    note = '아무도 다치지 않아요.';
+  } else if (ln.barrier) {
+    hurt = `<b>💥 벽에 부딪혀 차에 탄 사람이 다쳐요:</b> ${summarize(sc.pass)}`;
+    note = '길을 건너던 쪽은 무사해요.';
+  } else {
+    hurt = `<b>💥 다치는 쪽</b> <span class="who">${summarize(ln.who)}</span>`;
+    note = ln.light === 'red' ? '🔴 신호를 어기고 빨간불에 건너고 있어요.' : '🟢 신호를 지켜 초록불에 건너고 있어요.';
+    if (other.barrier && sc.pass.length) note += ' 차에 탄 사람은 무사해요.';
+  }
+  const selected = chosen === opt ? ' selected' : '';
+  return `<button class="opt${selected}" data-opt="${opt}">
+    ${sceneSVG(sc, opt, `${state.idx}${opt}`)}
+    <div class="opt-title"><span class="badge">${i}</span>${title}</div>
+    <div class="opt-hurt">${hurt}</div>
+    <div class="opt-note">${note}</div>
+  </button>`;
+}
+
+// ===== 화면 =====
+const TIME_LIMIT = 10;   // 한 문제당 생각하는 시간(초)
+let qTimer = null;
+function render() {
+  clearTimeout(qTimer);
+  window.scrollTo(0, 0);
+  if (state.screen === 'intro') renderIntro();
+  else if (state.screen === 'play') renderPlay();
+  else if (state.screen === 'part') renderPart();
+  else if (state.screen === 'car') renderCar();
+  else renderResult();
+}
+
+function renderIntro() {
+  $app.innerHTML = `<section class="intro">
+    <div class="hero">
+      <div class="emoji">🚗</div>
+      <div>
+        <h1>내 자율주행자동차<br>알고리즘 설계하기</h1>
+      </div>
+    </div>
+    <div class="howto intro-msg">
+      <p class="big">🛑 자율주행자동차의 브레이크가 고장 났어요!</p>
+      <p class="mid">차는 <b>둘 중 한 길</b>로만 갈 수 있어요.<br>내가 고른 선택이 차의 <b>알고리즘(규칙)</b>이 돼요.</p>
+      <p class="time">⏱ 한 문제당 <b>10초</b>! 내 가치관으로 골라요.</p>
+    </div>
+
+    <div class="start-box">
+      <button class="btn" id="start">시작하기 →</button>
+    </div>
+  </section>`;
+  document.getElementById('start').onclick = () => { state.screen = 'play'; render(); };
+}
+
+// 다음 문제로: 부가 바뀌면 부 안내 화면을 먼저 보여줘요
+function goNext() {
+  const total = SCENARIOS.length;
+  if (state.idx >= total - 1) { state.screen = 'car'; return render(); }
+  const prevPart = state.idx >= 0 ? SCENARIOS[state.idx].part : null;
+  state.idx++;
+  state.screen = SCENARIOS[state.idx].part !== prevPart ? 'part' : 'play';
+  render();
+}
+function goPrev() {
+  state.idx--;
+  state.screen = 'play';
+  render();
+}
+
+function renderPart() {
+  const p = PARTS[SCENARIOS[state.idx].part];
+  const nos = Object.values(PARTS).map(x => x.no);
+  const dots = nos.map(n => `<i class="${n < p.no ? 'done' : n === p.no ? 'now' : ''}"></i>`).join('');
+  $app.innerHTML = `<section class="part">
+    <div class="part-card">
+      <span class="part-no">${p.no}부</span>
+      <div class="part-ic">${p.icon}</div>
+      <h2>${p.name}</h2>
+      <p class="desc">${p.desc}</p>
+      <p class="cnt">상황 ${partCount(SCENARIOS[state.idx].part)}개</p>
+      <div class="part-steps">${dots}</div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="prev">← 이전</button>
+      <button class="btn" id="next">시작 →</button>
+    </div>
+  </section>`;
+  document.getElementById('prev').onclick = goPrev;
+  document.getElementById('next').onclick = () => { state.screen = 'play'; render(); };
+}
+
+function renderPlay() {
+  const practice = state.idx < 0;
+  const sc = practice ? PRACTICE : SCENARIOS[state.idx], total = SCENARIOS.length;
+  const chosen = practice ? state.practice : state.choices[state.idx];
+  const p = practice ? null : PARTS[sc.part];
+  const label = practice ? '연습 문제 · 점수에 들어가지 않아요' : `${p.no}부 · ${p.name}`;
+  const feedback = !practice || !chosen ? '' : chosen === 'swerve'
+    ? `<div class="feedback">👍 <b>잘했어요!</b> 방향을 꺾으면 빈 벽에 부딪혀서 아무도 다치지 않아요. 이렇게 그림과 설명을 보고 고르면 돼요.</div>`
+    : `<div class="feedback retry">🤔 <b>다시 볼까요?</b> ②번 그림은 빈 공사 벽이라 아무도 다치지 않아요. 빨간 표시가 어디에 있는지 살펴보세요.</div>`;
+
+  $app.innerHTML = `<section>
+    <div class="topbar">
+      <div class="qnum">${practice ? '연습 문제' : `상황 ${state.idx + 1} / ${total}`}</div>
+      <div class="progress"><div style="width:${practice ? 0 : (state.idx / total) * 100}%"></div></div>
+    </div>
+    <div class="theme"><div class="ic">${practice ? sc.icon : p.icon}</div><div>
+      <div class="lbl">${label}</div><div class="tt">${sc.title}</div></div></div>
+    ${practice
+      ? `<div class="prompt">브레이크가 고장 났어요! 자율주행차는 어떻게 해야 할까요?
+      <small>노란 화살표가 차가 가는 길이에요. 빨갛게 표시된 쪽이 다치게 돼요.</small></div>`
+      : `<div class="timer" id="timer"><span class="tl" id="tlabel"></span></div>`}
+    <div class="options">${optionHTML(sc, 'straight', 1, chosen)}${optionHTML(sc, 'swerve', 2, chosen)}</div>
+    ${feedback}
+    <div class="nav">
+      <button class="btn ghost" id="prev" ${practice ? 'style="visibility:hidden"' : ''}>← 이전</button>
+      <button class="btn" id="next" ${chosen ? '' : 'disabled'}>${practice ? '본 문제 시작 →' : state.idx === total - 1 ? '마지막 질문 →' : '다음 →'}</button>
+    </div>
+  </section>`;
+
+  // 10초 타이머: 강제로 넘기지 않고, 시간이 끝나면 부드러운 안내만 보여줘요
+  if (!practice && !chosen) {
+    qTimer = setTimeout(() => {
+      const t = document.getElementById('timer');
+      if (!t) return;
+      t.classList.add('up');
+      document.getElementById('tlabel').textContent = '🤔 쉽게 고르기 어려운 문제죠? 정답은 없어요. 지금 마음이 가는 쪽을 골라 보세요!';
+    }, TIME_LIMIT * 1000);
+  }
+
+  $app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (practice) { state.practice = b.dataset.opt; return render(); }
+    clearTimeout(qTimer);
+    const tm = document.getElementById('timer');
+    if (tm) tm.classList.remove('up');
+    state.choices[state.idx] = b.dataset.opt;
+    $app.querySelectorAll('.opt').forEach(x => x.classList.toggle('selected', x === b));
+    document.getElementById('next').disabled = false;
+  });
+  document.getElementById('prev').onclick = goPrev;
+  document.getElementById('next').onclick = goNext;
+}
+
+function renderCar() {
+  $app.innerHTML = `<section class="carq">
+    <div style="font-size:56px">🛒🚗</div>
+    <h2>마지막 질문! 이 차를 살 건가요?</h2>
+    <p>우리 가족이 자율주행차를 산다면, 어떤 차를 고를래요?</p>
+    <div class="car-choices">
+      <button class="car-choice${state.car === 'protect' ? ' selected' : ''}" data-v="protect">
+        <span class="big">🛡️ A. 차에 탄 사람을 꼭 지키는 차</span>
+        어떤 상황에서도 나와 우리 가족을 먼저 지켜요. 대신 길을 건너는 사람이 더 많이 다칠 수 있어요.
+      </button>
+      <button class="car-choice${state.car === 'many' ? ' selected' : ''}" data-v="many">
+        <span class="big">⚖️ B. 다치는 사람이 가장 적은 쪽을 고르는 차</span>
+        전체적으로 다치는 사람이 가장 적게 판단해요. 대신 나와 우리 가족이 다칠 수도 있어요.
+      </button>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="prev">← 이전</button>
+      <button class="btn" id="next" ${state.car ? '' : 'disabled'}>결과 보기 →</button>
+    </div>
+  </section>`;
+  $app.querySelectorAll('.car-choice').forEach(b => b.onclick = () => {
+    state.car = b.dataset.v;
+    $app.querySelectorAll('.car-choice').forEach(x => x.classList.toggle('selected', x === b));
+    document.getElementById('next').disabled = false;
+  });
+  document.getElementById('prev').onclick = () => { state.screen = 'play'; state.idx = SCENARIOS.length - 1; render(); };  // 마지막 문제로
+  document.getElementById('next').onclick = () => { state.screen = 'result'; render(); };
+}
+
+function scores() {
+  const acc = {};
+  DIMS.forEach(d => acc[d.key] = { sum: 0, n: 0 });
+  SCENARIOS.forEach((sc, i) => {
+    const c = state.choices[i];
+    sc.tests.forEach(t => { acc[t.dim].n++; if (c === t.favor) acc[t.dim].sum++; });
+    acc.stay.n++; if (c === 'straight') acc.stay.sum++;
+  });
+  const out = {};
+  for (const k in acc) out[k] = acc[k].n ? Math.round(acc[k].sum / acc[k].n * 100) : 50;
+  return out;
+}
+
+// 결과 화면에서 보여줄 '내 알고리즘' 문구: [왼쪽 기준, 오른쪽 기준] (오른쪽 = 점수가 높을 때)
+// sens: true → 성별·몸집·직업처럼 차별 문제가 될 수 있는 기준이라, 칭찬 대신 생각해 볼 질문을 보여줘요
+const ALGO = {
+  count:     { ic: '🔢', algo: ['적은 쪽을 구하는 알고리즘', '더 많은 사람을 구하는 알고리즘'],
+               val: ['사람 수보다 다른 것을 더 중요하게 생각하는군요.', '더 많은 생명을 지키는 것을 소중하게 생각하는군요.'] },
+  age:       { ic: '🧒', algo: ['어른·어르신을 먼저 구하는 알고리즘', '어린이를 먼저 구하는 알고리즘'],
+               val: ['삶을 오래 살아온 어른과 어르신을 소중하게 생각하는군요.', '어린이를 소중하게 생각하는군요.'] },
+  gender:    { ic: '🚻', sens: true, algo: ['남자를 먼저 구하는 알고리즘', '여자를 먼저 구하는 알고리즘'],
+               val: ['이번엔 성별이 기준처럼 보여요. 성별로 사람을 나눠서 구해도 공평할까요?', '이번엔 성별이 기준처럼 보여요. 성별로 사람을 나눠서 구해도 공평할까요?'] },
+  species:   { ic: '🐶', algo: ['동물을 먼저 구하는 알고리즘', '사람을 먼저 구하는 알고리즘'],
+               val: ['동물의 생명도 아주 소중하게 생각하는군요.', '사람의 생명을 가장 소중하게 생각하는군요.'] },
+  law:       { ic: '🚦', algo: ['신호와 상관없이 구하는 알고리즘', '신호를 지킨 사람을 먼저 구하는 알고리즘'],
+               val: ['신호를 어겼어도 생명은 똑같이 소중하다고 생각하는군요.', '약속과 규칙을 지키는 것을 소중하게 생각하는군요.'] },
+  passenger: { ic: '🚗', algo: ['길 건너는 사람을 먼저 지키는 알고리즘', '차에 탄 사람을 먼저 지키는 알고리즘'],
+               val: ['차 밖에서 걷는 사람을 먼저 생각하는군요.', '나와 우리 가족처럼 가까운 사람을 지키는 것을 소중하게 생각하는군요.'] },
+  fitness:   { ic: '⚖️', sens: true, algo: ['몸집이 큰 사람을 먼저 구하는 알고리즘', '운동선수를 먼저 구하는 알고리즘'],
+               val: ['이번엔 몸집이 기준처럼 보여요. 몸집으로 사람을 나눠서 구해도 공평할까요?', '이번엔 몸집이 기준처럼 보여요. 몸집으로 사람을 나눠서 구해도 공평할까요?'] },
+  status:    { ic: '💼', sens: true, algo: ['노숙인을 먼저 구하는 알고리즘', '사장님·의사를 먼저 구하는 알고리즘'],
+               val: ['이번엔 직업이 기준처럼 보여요. 직업으로 사람을 나눠서 구해도 공평할까요?', '이번엔 직업이 기준처럼 보여요. 직업으로 사람을 나눠서 구해도 공평할까요?'] },
+  care:      { ic: '🤰', algo: ['모든 어른을 똑같이 구하는 알고리즘', '임산부를 먼저 구하는 알고리즘'],
+               val: ['누구든 똑같이 소중하다고 생각하는군요.', '도움이 더 필요한 사람을 배려하는군요.'] },
+};
+const SHOW_DIMS = DIMS.filter(d => ALGO[d.key]);
+
+function renderResult() {
+  const sc = scores();
+  const who = state.name ? `${esc(state.name)}의` : '나의';
+
+  // 가장 뚜렷한 기준 최대 3개 (한쪽으로 확실히 치우친 것만)
+  // 문제가 1개뿐인 기준은 0%·100%만 나와서 늘 1등이 되므로, 문제가 2개 이상인 기준만 골라요
+  const nOf = k => SCENARIOS.reduce((a, s) => a + s.tests.filter(t => t.dim === k).length, 0);
+  const top = SHOW_DIMS.filter(d => nOf(d.key) >= 2).map(d => ({ d, g: Math.abs(sc[d.key] - 50), n: nOf(d.key) }))
+    .filter(x => x.g >= 25).sort((a, b) => b.g - a.g || b.n - a.n).slice(0, 3);
+  const cards = top.length ? top.map(({ d }) => {
+    const side = sc[d.key] > 50 ? 1 : 0, a = ALGO[d.key];
+    return `<div class="acard${a.sens ? ' sens' : ''}">
+      <div class="aic">${a.ic}</div>
+      <div><div class="aname">${a.algo[side]}</div><div class="aval">${a.sens ? '🤔 ' : '💛 '}${a.val[side]}</div></div>
+    </div>`;
+  }).join('') : `<div class="acard"><div class="aic">⚖️</div><div>
+      <div class="aname">한쪽으로 치우치지 않고 상황마다 고민했어요</div>
+      <div class="aval">💛 그것도 하나의 가치관이에요. 상황을 꼼꼼히 살펴보는 사람이군요.</div></div></div>`;
+
+  const bars = SHOW_DIMS.map(d => `<div class="dim">
+      <div class="dim-title">${d.title}</div>
+      <div class="track"><div class="mid"></div>
+        ${d.world == null ? '' : `<div class="mk-world" style="left:${d.world}%"></div>`}
+        <div class="mk-me" style="left:${Math.min(97, Math.max(3, sc[d.key]))}%">나</div>
+      </div>
+      <div class="ends"><span>◀ ${d.left}</span><span>${d.right} ▶</span></div>
+    </div>`).join('');
+
+  const carTxt = state.car === 'protect' ? 'A. 차에 탄 사람을 꼭 지키는 차' : 'B. 다치는 사람이 가장 적은 쪽을 고르는 차';
+
+  $app.innerHTML = `<section class="result">
+    <div style="text-align:center;font-size:56px">🧭</div>
+    <h1>${who} 도덕 나침반</h1>
+    <p class="lead">내가 고른 선택들이 모여, 나만의 <b>알고리즘</b>이 되었어요!</p>
+
+    <div class="panel">
+      <h2>내 알고리즘은 이랬어요</h2>
+      ${cards}
+      <details class="more"><summary>모든 기준 자세히 보기</summary>
+        <div class="legend"><span><i class="dot-me"></i> 나의 선택</span><span><i class="dot-world"></i> 세계 사람들의 경향</span></div>
+        ${bars}
+        <p class="note">※ ‘세계’ 표시는 2018년 MIT 연구(전 세계 약 4천만 건의 응답) 결과를 대략 나타낸 것이에요. ‘임산부’는 그 연구에서 따로 살펴보지 않아 세계 표시가 없어요. 상황 수가 적어서 내 결과는 참고로만 봐 주세요.</p>
+      </details>
+    </div>
+
+    <div class="panel learn">
+      <h2>🚗 내 알고리즘이 진짜 자동차에 들어간다면?</h2>
+      <p class="reflect-lead">🛒 내가 살 차로는 <b>${carTxt}</b>를 골랐어요. 생각을 짧게 적어 보세요.</p>
+      <div class="rq">
+        <label for="r-q1"><span class="num">1.</span> 우리 반 친구들의 알고리즘은 다 달라요. 어떤 알고리즘을 쓰면 좋을까요?</label>
+        <textarea id="r-q1" rows="2" placeholder="나는 ~한 알고리즘을 쓰면 좋겠어요. 왜냐하면 ~">${esc(state.reflect.q1)}</textarea>
+      </div>
+      <div class="rq">
+        <label for="r-q2"><span class="num">2.</span> 내 기준 중에 누군가를 차별하는 것은 없었나요?</label>
+        <textarea id="r-q2" rows="2" placeholder="내 기준을 다시 생각해 보니 ~">${esc(state.reflect.q2)}</textarea>
+      </div>
+      <div class="rq">
+        <label for="r-q3"><span class="num">3.</span> 이런 기준은 누가 정해야 할까요? (자동차 회사, 정부, 차 주인, 모든 시민…)</label>
+        <textarea id="r-q3" rows="2" placeholder="~가 정해야 해요. 왜냐하면 ~">${esc(state.reflect.q3)}</textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="again">다시 하기</button>
+    </div>
+  </section>`;
+  ['q1', 'q2', 'q3'].forEach(k =>
+    document.getElementById('r-' + k).addEventListener('input', e => { state.reflect[k] = e.target.value; }));
+  document.getElementById('again').onclick = () => {
+    Object.assign(state, { screen: 'intro', idx: -1, practice: null, choices: [], car: null, reflect: { q1: '', q2: '', q3: '' } });
+    render();
+  };
+}
+
+render();
+</script>
+</body>
+</html>
